@@ -32,6 +32,16 @@
 <version>3.3.1</version>
 <!--  Updated plugin version  -->
 </plugin>
+<plugin>
+ <groupId>org.apache.tomcat.maven</groupId>
+ <artifactId>tomcat9-maven-plugin</artifactId>
+ <version>2.2</version>
+ <configuration>
+         <url>http://4.213.159.59:8080/manager/text</url>   (update your tomcat server public-ip)
+ <server>TomcatServer</server>
+ <path>/helloworld-webapp</path>
+ </configuration>
+</plugin>
 </plugins>
 </build>
 <distributionManagement>
