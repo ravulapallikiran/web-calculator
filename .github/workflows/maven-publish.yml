@@ -1,3 +1,4 @@
+
 name: Git Clone and Maven Build
 
 on:
@@ -13,7 +14,7 @@ on:
 
 jobs:
   maven-build:
-    name: Clone, Build and SonarQube Analysis
+    name: Clone, Build, SonarQube Analysis and Docker Build
     runs-on: ubuntu-latest
 
     steps:
@@ -52,30 +53,36 @@ jobs:
       - name: Maven Test
         run: mvn test
 
-      # Step 8: SonarQube Analysis and Nexus Deployment
-      - name: Build Analyze and Deploy
+      # Step 8: SonarQube Analysis
+      - name: SonarQube Analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
-          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
         run: |
           mvn -s settings.xml clean verify \
             org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-            deploy \
             -Dsonar.projectKey=sonar1 \
             -Dsonar.host.url=$SONAR_HOST_URL \
-            -Dsonar.token=$SONAR_TOKEN
+            -Dsonar.token=$SONAR_TOKEN \
+            -Dsonar.qualitygate.wait=true
 
-      # Step 9: Maven Package
+      # Step 9: Deploy to Nexus
+      - name: Deploy to Nexus
+        env:
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          mvn -s settings.xml deploy
+
+      # Step 10: Maven Package
       - name: Maven Build
         run: mvn package
 
-      # Step 10: List Build Artifacts
+      # Step 11: List Build Artifacts
       - name: List Build Artifacts
         run: ls -lh target/
 
-      # Step 11: Upload Build Artifact
+      # Step 12: Upload Build Artifact
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -83,20 +90,20 @@ jobs:
           path: target/*.war
           retention-days: 7
 
-      # Step 12: Check Docker Version
+      # Step 13: Check Docker Version
       - name: Check Docker Version
         run: docker --version
 
-      # Step 13: Build Docker Image
+      # Step 14: Build Docker Image
       - name: Build Docker Image
         run: |
           docker build -t kiranravulapalli/github:${{ github.run_number }} .
 
-      # Step 14: List Docker Images
+      # Step 15: List Docker Images
       - name: List Docker Images
         run: docker images
 
-      # Step 15: Login to Docker Hub
+      # Step 16: Login to Docker Hub
       - name: Login to Docker Hub
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: docker/login-action@v3
@@ -104,13 +111,13 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Step 16: Tag Docker Image
+      # Step 17: Tag Docker Image
       - name: Tag Docker Image
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           docker tag kiranravulapalli/github:${{ github.run_number }} kiranravulapalli/github:latest
 
-      # Step 17: Push Docker Image to Docker Hub
+      # Step 18: Push Docker Image to Docker Hub
       - name: Push Docker Image to Docker Hub
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
